@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 107 Sectional Chart Quiz</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e3a5f;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --green: #00ff9d;
+    --red: #ff3366;
+    --yellow: #ffd700;
+    --magenta: #e040fb;
+    --blue: #2979ff;
+    --text: #e8f4f8;
+    --muted: #4a6fa5;
+    --correct: #00ff9d22;
+    --wrong: #ff336622;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 10%, #00d4ff08 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 90%, #2979ff06 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+
+  header { text-align: center; margin-bottom: 28px; }
+
+  .logo-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px; color: var(--accent);
+    box-shadow: 0 0 14px rgba(0,212,255,0.3);
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-weight: 800;
+    font-size: clamp(22px, 5vw, 32px);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 0.15em; text-transform: uppercase; margin-top: 4px;
+  }
+
+  /* MASTERY BAR */
+  .mastery-wrap { margin-bottom: 20px; }
+
+  .mastery-meta {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;
+  }
+
+  .round-badge {
+    background: var(--accent); color: #000;
+    font-weight: 700; padding: 2px 10px; border-radius: 2px;
+    font-size: 10px; letter-spacing: 0.1em;
+  }
+
+  .mastery-dots { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .dot {
+    width: 14px; height: 14px; border-radius: 3px;
+    border: 1px solid var(--border); background: #0d1526;
+    transition: all 0.2s ease; flex-shrink: 0;
+  }
+  .dot.cleared  { background: var(--green); border-color: var(--green); box-shadow: 0 0 6px rgba(0,255,157,0.4); }
+  .dot.pending  { background: var(--red);   border-color: var(--red); }
+  .dot.current  { border-color: var(--accent); background: rgba(0,212,255,0.15); }
+
+  /* SCORE STRIP */
+  .score-strip { display: flex; gap: 10px; margin-bottom: 22px; }
+
+  .score-tile {
+    flex: 1; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 12px; text-align: center;
+  }
+  .score-tile .val { font-family: 'Share Tech Mono', monospace; font-size: 22px; font-weight: 700; line-height: 1; }
+  .score-tile .lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 3px; }
+  .score-tile.correct .val { color: var(--green); }
+  .score-tile.wrong .val   { color: var(--red); }
+  .score-tile.remain .val  { color: var(--yellow); }
+  .score-tile.score .val   { color: var(--accent); }
+
+  /* RETRY BANNER */
+  .retry-banner {
+    background: rgba(255,51,102,0.08);
+    border: 1px solid rgba(255,51,102,0.3);
+    border-radius: 7px; padding: 8px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; color: var(--red);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 14px; text-align: center;
+  }
+
+  /* QUESTION CARD */
+  .q-card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 28px 24px 22px;
+    margin-bottom: 14px; position: relative; overflow: hidden;
+    animation: slideIn 0.2s ease;
+  }
+  .q-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--blue), transparent);
+  }
+
+  .q-category {
+    font-family: 'Share Tech Mono', monospace; font-size: 10px;
+    color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 12px;
+  }
+  .q-text {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(17px, 3.5vw, 22px); font-weight: 600;
+    line-height: 1.35; color: var(--text);
+  }
+  .q-diff {
+    position: absolute; top: 14px; right: 16px;
+    font-family: 'Share Tech Mono', monospace; font-size: 10px;
+    padding: 2px 8px; border-radius: 2px;
+  }
+  .diff-1 { color: var(--green);   border: 1px solid var(--green); }
+  .diff-2 { color: var(--yellow);  border: 1px solid var(--yellow); }
+  .diff-3 { color: var(--accent2); border: 1px solid var(--accent2); }
+  .diff-4 { color: var(--red);     border: 1px solid var(--red); }
+
+  /* OPTIONS */
+  .options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+
+  .opt-btn {
+    background: #0d1526; border: 1px solid var(--border); border-radius: 7px;
+    padding: 13px 16px; color: var(--text);
+    font-family: 'Barlow', sans-serif; font-size: 14px; font-weight: 500;
+    cursor: pointer; text-align: left; transition: all 0.12s ease;
+    display: flex; align-items: center; gap: 12px; overflow: hidden;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #0d1f38; transform: translateX(3px); }
+  .opt-btn:active:not(:disabled) { transform: translateX(2px) scale(0.99); }
+  .opt-key { font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--muted); min-width: 18px; flex-shrink: 0; }
+  .opt-btn.correct { border-color: var(--green); background: var(--correct); color: var(--green); }
+  .opt-btn.correct .opt-key { color: var(--green); }
+  .opt-btn.wrong   { border-color: var(--red);   background: var(--wrong);   color: var(--red); }
+  .opt-btn.wrong .opt-key   { color: var(--red); }
+  .opt-btn:disabled { cursor: default; }
+  .opt-indicator { margin-left: auto; font-size: 16px; flex-shrink: 0; }
+
+  /* FEEDBACK */
+  .feedback {
+    background: #0d1526; border-radius: 7px; padding: 13px 16px;
+    font-size: 13px; line-height: 1.5; margin-bottom: 14px;
+    border-left: 3px solid var(--accent); color: #a8c5d8; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback strong { color: var(--text); }
+
+  /* NEXT BUTTON */
+  .next-btn {
+    width: 100%; padding: 14px;
+    background: linear-gradient(90deg, var(--accent) 0%, var(--blue) 100%);
+    border: none; border-radius: 7px; color: #000;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+    display: none; transition: opacity 0.15s, transform 0.1s;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.25);
+  }
+  .next-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .next-btn:active { transform: translateY(0); }
+  .next-btn.show { display: block; }
+
+  /* ROUND COMPLETE */
+  .round-complete {
+    display: none; text-align: center; padding: 40px 24px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; position: relative; overflow: hidden;
+  }
+  .round-complete::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--green), var(--accent), var(--blue));
+  }
+  .round-complete.show { display: block; }
+
+  .rc-icon { font-size: 40px; margin-bottom: 10px; }
+  .rc-score {
+    font-family: 'Share Tech Mono', monospace; font-size: 48px; font-weight: 700;
+    color: var(--green); line-height: 1; margin-bottom: 4px;
+  }
+  .rc-label {
+    font-family: 'Barlow Condensed', sans-serif; font-size: 13px; color: var(--muted);
+    letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 20px;
+  }
+  .rc-title {
+    font-family: 'Barlow Condensed', sans-serif; font-weight: 800;
+    font-size: 26px; text-transform: uppercase; margin-bottom: 8px;
+  }
+  .rc-sub { font-size: 14px; color: #a8c5d8; margin-bottom: 24px; line-height: 1.5; }
+
+  .rc-stats { display: flex; gap: 10px; justify-content: center; margin-bottom: 24px; }
+  .rc-stat { background: #0d1526; border: 1px solid var(--border); border-radius: 6px; padding: 10px 18px; text-align: center; }
+  .rc-stat .v { font-family: 'Share Tech Mono', monospace; font-size: 20px; }
+  .rc-stat .l { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+  .rc-stat.g .v { color: var(--green); }
+  .rc-stat.r .v { color: var(--red); }
+
+  .rc-btn {
+    padding: 14px 40px;
+    background: linear-gradient(90deg, var(--green), var(--accent));
+    border: none; border-radius: 7px; color: #000;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .rc-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* FINAL SCREEN */
+  .final-screen {
+    display: none; text-align: center; padding: 40px 24px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; position: relative; overflow: hidden;
+  }
+  .final-screen::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: linear-gradient(90deg, var(--yellow), var(--accent2), var(--magenta));
+  }
+  .final-screen.show { display: block; }
+
+  .final-rank { font-size: 52px; margin-bottom: 8px; }
+  .final-score { font-family: 'Share Tech Mono', monospace; font-size: 48px; color: var(--yellow); line-height: 1; margin-bottom: 4px; }
+  .final-label { font-size: 12px; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 20px; }
+  .final-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 32px; text-transform: uppercase; color: var(--yellow); margin-bottom: 10px; }
+
+  .final-breakdown { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 20px 0 28px; }
+  .fb-tile { background: #0d1526; border: 1px solid var(--border); border-radius: 6px; padding: 10px 6px; }
+  .fb-tile .v { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: var(--accent); }
+  .fb-tile .l { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .fb-tile .a { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  .restart-btn {
+    padding: 14px 40px;
+    background: linear-gradient(90deg, var(--yellow), var(--accent2));
+    border: none; border-radius: 7px; color: #000;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .restart-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* KBD HINT */
+  .kbd-hint {
+    text-align: center; font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--muted); letter-spacing: 0.1em; margin-top: 10px;
+  }
+  kbd { border: 1px solid var(--border); border-radius: 3px; padding: 1px 5px; background: #111; }
+
+  /* ROUND INTRO */
+  .round-intro {
+    display: none; text-align: center; padding: 40px 24px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .round-intro.show { display: block; }
+  .ri-num { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 10px; }
+  .ri-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 30px; text-transform: uppercase; margin-bottom: 10px; }
+  .ri-focus {
+    font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--accent);
+    background: rgba(0,212,255,0.08); border: 1px solid rgba(0,212,255,0.2);
+    border-radius: 4px; padding: 8px 16px; display: inline-block;
+    margin-bottom: 14px; letter-spacing: 0.08em;
+  }
+  .ri-desc { font-size: 14px; color: #a8c5d8; margin-bottom: 16px; line-height: 1.6; max-width: 440px; margin-left: auto; margin-right: auto; }
+  .ri-rule {
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--yellow);
+    background: rgba(255,215,0,0.06); border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 4px; padding: 8px 14px; display: inline-block;
+    margin-bottom: 24px; letter-spacing: 0.06em;
+  }
+  .ri-btn {
+    padding: 14px 40px; background: linear-gradient(90deg, var(--accent), var(--blue));
+    border: none; border-radius: 7px; color: #000;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .ri-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* START SCREEN */
+  .start-screen {
+    text-align: center; padding: 40px 24px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; position: relative; overflow: hidden;
+  }
+  .start-screen::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--blue));
+  }
+  .start-icon { font-size: 48px; margin-bottom: 14px; }
+  .start-title { font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-size: 26px; text-transform: uppercase; margin-bottom: 10px; }
+  .start-desc { font-size: 14px; color: #a8c5d8; line-height: 1.6; max-width: 460px; margin: 0 auto 10px; }
+  .start-rule {
+    font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--yellow);
+    background: rgba(255,215,0,0.06); border: 1px solid rgba(255,215,0,0.2);
+    border-radius: 4px; padding: 8px 16px; display: inline-block;
+    margin-bottom: 20px; letter-spacing: 0.06em;
+  }
+  .round-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; text-align: left; max-width: 400px; margin-left: auto; margin-right: auto; }
+  .round-item { display: flex; align-items: center; gap: 12px; background: #0d1526; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; }
+  .round-num  { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--accent); min-width: 16px; }
+  .round-name { font-size: 13px; font-weight: 500; }
+  .round-diff { margin-left: auto; font-family: 'Share Tech Mono', monospace; font-size: 10px; }
+  .start-btn {
+    padding: 15px 50px; background: linear-gradient(90deg, var(--accent), var(--blue));
+    border: none; border-radius: 7px; color: #000;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s; box-shadow: 0 4px 24px rgba(0,212,255,0.3);
+  }
+  .start-btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+  @keyframes flashGreen { 0%{background:var(--panel)} 50%{background:rgba(0,255,157,0.08)} 100%{background:var(--panel)} }
+  @keyframes flashRed   { 0%{background:var(--panel)} 50%{background:rgba(255,51,102,0.08)} 100%{background:var(--panel)} }
+  .flash-correct { animation: flashGreen 0.3s ease; }
+  .flash-wrong   { animation: flashRed   0.3s ease; }
+  @keyframes slideIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div id="app">
+  <header>
+    <div class="logo-line">
+      <div class="logo-icon">✈</div>
+      <h1>PART 107 <span>SECTIONAL</span> QUIZ</h1>
+    </div>
+    <div class="subtitle">FAA Airspace &amp; Chart Reading · Mastery Mode</div>
+  </header>
+  <div id="main"></div>
+</div>
+
+<script>
+// ── ROUND METADATA ────────────────────────────
+const ROUNDS = [
+  { id:1, title:"Airspace Altitude Floors & Ceilings", focus:"CLASS A · B · C · D · E · G",    desc:"Identify every airspace class by its exact vertical boundaries — from the surface up to Class A.", diff:1, diffLabel:"BASIC",    diffClass:"diff-1", category:"ALTITUDE BOUNDARIES" },
+  { id:2, title:"Airspace Requirements & Rules",       focus:"ATC CLEARANCE · RADIO · TRANSPONDER", desc:"Which airspace requires an ATC clearance, two-way radio contact, or a Mode C transponder?",     diff:2, diffLabel:"MODERATE", diffClass:"diff-2", category:"AIRSPACE RULES"      },
+  { id:3, title:"Chart Lines & Symbols",               focus:"SOLID · DASHED · SEGMENTED LINES",   desc:"Match each line type to the airspace boundary it depicts on a sectional chart.",                diff:2, diffLabel:"MODERATE", diffClass:"diff-2", category:"CHART SYMBOLOGY"    },
+  { id:4, title:"Colors & Shading",                   focus:"MAGENTA · BLUE · SHADED VIGNETTES",  desc:"What does each color and shading pattern indicate on a sectional chart?",                       diff:3, diffLabel:"HARD",     diffClass:"diff-3", category:"COLOR CODING"       },
+  { id:5, title:"Mixed Mastery",                      focus:"ALL TOPICS · TRICKY EDGE CASES",     desc:"High-difficulty questions mixing altitude limits, rules, symbology, and color — the exact details that trip up test-takers.", diff:4, diffLabel:"EXPERT",   diffClass:"diff-4", category:"MASTERY"            },
+];
+
+// ── QUESTION BANK ─────────────────────────────
+// Every question has been reviewed for grammatical clarity.
+const QUESTION_BANK = {
+  1: [
+    {
+      q: "Class A airspace begins at what altitude and extends upward to FL600?",
+      opts: ["10,000 ft MSL","14,500 ft MSL","18,000 ft MSL","12,500 ft MSL"],
+      ans: 2,
+      exp: "Class A starts at 18,000 ft MSL (FL180) and extends up to FL600. It covers the entire contiguous U.S. and requires an IFR clearance from ATC."
+    },
+    {
+      q: "In most non-congested areas, Class G airspace extends from the surface up to what altitude?",
+      opts: ["700 ft AGL","1,200 ft AGL","3,000 ft AGL","14,500 ft MSL"],
+      ans: 1,
+      exp: "Class G extends from the surface to 1,200 ft AGL in most non-congested areas. Above that altitude, Class E begins."
+    },
+    {
+      q: "The magenta vignette (shading) on a sectional chart shows that Class E airspace begins at what altitude above the surface?",
+      opts: ["Surface (0 ft AGL)","700 ft AGL","1,200 ft AGL","3,000 ft AGL"],
+      ans: 1,
+      exp: "The magenta vignette marks a Class E transition area starting at 700 ft AGL. These transition areas typically surround airports with instrument approach procedures."
+    },
+    {
+      q: "Class D airspace surrounds airports with an operating control tower. It extends from the surface up to approximately what altitude?",
+      opts: ["1,200 ft AGL","2,500 ft AGL","4,000 ft AGL","10,000 ft MSL"],
+      ans: 1,
+      exp: "Class D extends from the surface to approximately 2,500 ft AGL. The exact MSL ceiling is shown on the chart in square brackets — for example, [28] means 2,800 ft MSL."
+    },
+    {
+      q: "Class C airspace has an inner ring and an outer ring. The outer ring floor is at what altitude above the surface?",
+      opts: ["Surface","700 ft AGL","1,200 ft AGL","3,000 ft AGL"],
+      ans: 2,
+      exp: "The Class C inner ring extends from the surface to 4,000 ft AGL. The outer ring extends from 1,200 ft AGL to 4,000 ft AGL. That 1,200 ft outer-ring floor is a frequently tested fact."
+    },
+    {
+      q: "Class B airspace is often described as an upside-down wedding cake. What is its typical ceiling altitude?",
+      opts: ["8,000 ft MSL","10,000 ft MSL","14,500 ft MSL","18,000 ft MSL"],
+      ans: 1,
+      exp: "Class B has a shared ceiling of 10,000 ft MSL across all its layers. The varying floor altitudes at each layer create the distinctive wedding-cake shape."
+    },
+    {
+      q: "Class E airspace extends upward from its floor to just below what altitude, where Class A begins?",
+      opts: ["10,000 ft MSL","14,500 ft MSL","18,000 ft MSL","24,000 ft MSL"],
+      ans: 2,
+      exp: "Class E extends up to but not including 18,000 ft MSL (FL180). At FL180, Class A begins and IFR clearance is required."
+    },
+    {
+      q: "In areas with no designated Class B, C, D, or surface-level E airspace, the default floor of Class E is:",
+      opts: ["700 ft AGL","1,200 ft AGL","3,000 ft MSL","14,500 ft MSL"],
+      ans: 3,
+      exp: "The default Class E floor in undesignated areas is 14,500 ft MSL. Everything below that altitude is Class G. This is one of the most commonly missed facts on the Part 107 exam."
+    },
+  ],
+  2: [
+    {
+      q: "Which airspace class requires an explicit ATC clearance before entry — not just two-way radio contact?",
+      opts: ["Class B","Class C","Class D","Class E"],
+      ans: 0,
+      exp: "Class B requires a specific verbal clearance ('Cleared into the Bravo') before entry. For Class C and D, establishing two-way radio contact is sufficient — no formal clearance is needed."
+    },
+    {
+      q: "What equipment and procedures are required for a VFR pilot to enter Class C airspace?",
+      opts: ["An IFR clearance only","Two-way radio contact with ATC and a Mode C transponder","A Mode C transponder only","A sport pilot certificate or higher"],
+      ans: 1,
+      exp: "Class C requires two-way radio communication established with ATC prior to entry, plus a Mode C (altitude-reporting) transponder. Both requirements must be met."
+    },
+    {
+      q: "Under Part 107, what is the minimum flight visibility required for sUAS operations?",
+      opts: ["1 statute mile","3 statute miles","5 statute miles","No minimum — visibility is left to pilot discretion"],
+      ans: 1,
+      exp: "Part 107 requires a minimum of 3 statute miles of flight visibility. If you cannot see at least 3 SM from your ground control position, you cannot legally fly."
+    },
+    {
+      q: "A Part 107 remote pilot wants to fly a drone inside Class C airspace. What must be obtained before the flight?",
+      opts: ["No authorization — only manned aircraft are required to contact ATC in Class C","Airspace authorization via LAANC or FAA DroneZone","Verbal notification to ATC 72 hours in advance","A temporary waiver from the local FSDO"],
+      ans: 1,
+      exp: "Class C is controlled airspace. Part 107 requires prior authorization for all operations in Class B, C, D, and surface-level Class E — typically obtained through LAANC or FAA DroneZone."
+    },
+    {
+      q: "Which airspace class requires no ATC communication and no clearance of any kind before entry?",
+      opts: ["Class D","Class E above 14,500 ft MSL","Class G","The Class B outer area"],
+      ans: 2,
+      exp: "Class G is uncontrolled airspace. No ATC communication or clearance is required. However, a remote pilot must still comply with all Part 107 rules, including VLOS and weather minimums."
+    },
+    {
+      q: "Within how many nautical miles of a Class B primary airport must all aircraft carry a Mode C transponder — even if they do not intend to enter Class B?",
+      opts: ["5 NM","10 NM","20 NM","30 NM"],
+      ans: 3,
+      exp: "The 30 NM Mode C Veil surrounds every Class B primary airport. Any aircraft operating within that ring must have an altitude-reporting transponder, regardless of whether they plan to enter Class B."
+    },
+    {
+      q: "Before entering Class D airspace, a pilot is required to:",
+      opts: ["Obtain an explicit ATC clearance identical to the Class B requirement","Establish two-way radio communication with the controlling ATC facility","Have a Mode C transponder and radio","Obtain Special VFR authorization"],
+      ans: 1,
+      exp: "Class D requires two-way radio communication to be established — not a formal clearance. If ATC responds 'standby,' contact has been established and the pilot may proceed."
+    },
+    {
+      q: "A remote pilot sees a solid magenta circle around a non-towered airport on a sectional chart, indicating a Class E surface area. What authorization is required to fly inside that boundary?",
+      opts: ["None — Class E is uncontrolled airspace","LAANC or FAA DroneZone authorization before the flight","A waiver to fly above 400 ft AGL only","Notification to the nearest FSDO at least 24 hours before the flight"],
+      ans: 1,
+      exp: "A solid magenta boundary marks surface-level Class E, which is controlled airspace. Despite being shown in magenta, it requires prior airspace authorization under Part 107 — just like Class B, C, or D."
+    },
+  ],
+  3: [
+    {
+      q: "On a sectional chart, a solid blue line represents the boundary of which airspace class?",
+      opts: ["Class E surface area","Class D","Class B","Class C"],
+      ans: 2,
+      exp: "Solid blue lines depict Class B airspace boundaries, forming the layered wedding-cake rings around major airports such as O'Hare or LAX."
+    },
+    {
+      q: "A solid magenta line on a sectional chart indicates which type of airspace?",
+      opts: ["Class B","Class C","Class E surface area","Class D"],
+      ans: 2,
+      exp: "A solid magenta line marks a Class E surface area — controlled airspace starting at the ground, typically surrounding airports with instrument approaches but no control tower."
+    },
+    {
+      q: "On a sectional chart, Class D airspace is shown by which type of line?",
+      opts: ["Solid blue","Solid magenta","Dashed blue","Dashed magenta"],
+      ans: 2,
+      exp: "Class D uses a dashed blue line. This distinguishes it from Class B (solid blue) and Class C (solid magenta). A useful memory cue: D for Dashed."
+    },
+    {
+      q: "On a sectional chart, Class C airspace is shown by which type of line?",
+      opts: ["Solid blue","Solid magenta","Dashed blue","Dashed magenta"],
+      ans: 1,
+      exp: "Class C is depicted with solid magenta lines forming nested rings. A common trap is confusing this with Class B, which uses solid blue lines."
+    },
+    {
+      q: "A dashed magenta line on a sectional chart most commonly indicates:",
+      opts: ["Class D airspace","The Class B outer area","A Class E surface extension or segment boundary","A Military Operations Area (MOA)"],
+      ans: 2,
+      exp: "Dashed magenta lines mark Class E surface extensions — areas where the Class E surface area is extended to protect instrument approach corridors, or where a Class E boundary changes floors."
+    },
+    {
+      q: "Restricted and Prohibited airspace boundaries on a sectional chart are identified by:",
+      opts: ["Dashed blue circles","Solid magenta with crosshatching","A labeled boundary with an identifier such as R-2508","A cyan boundary with a letter P or R inside"],
+      ans: 2,
+      exp: "Special Use Airspace boundaries use a distinctive line with an identifier label such as 'R-2508' for a restricted area. The label tells pilots the airspace type and helps them look up the schedule."
+    },
+    {
+      q: "The Class D airspace ceiling is shown on a sectional chart as a number in square brackets, such as [28]. What altitude does [28] represent?",
+      opts: ["2,800 ft AGL","28,000 ft MSL","2,800 ft MSL","280 ft AGL"],
+      ans: 2,
+      exp: "Class D ceilings appear in square brackets in hundreds of feet MSL. [28] = 2,800 ft MSL. Knowing this bracket notation is a required exam fact."
+    },
+    {
+      q: "Victor airways (Federal airways) are depicted on sectional charts as:",
+      opts: ["Solid blue lines connecting VOR stations","Blue centerlines connecting VOR stations, 8 NM wide","Magenta lines 4 NM wide","Brown hatched corridors"],
+      ans: 1,
+      exp: "Victor airways are shown as blue centerlines connecting VORs. Each airway is 8 NM wide (4 NM each side of centerline) and extends from 1,200 ft AGL up to FL180."
+    },
+  ],
+  4: [
+    {
+      q: "On a sectional chart, which category of features is generally shown in magenta?",
+      opts: ["High-altitude navaids and Class A/B airspace","Lower-altitude features such as Class C/E airspace, non-towered airports, and lower-altitude navaids","All IFR-only information","Special Use Airspace of all types"],
+      ans: 1,
+      exp: "Magenta is used for lower-altitude information: Class C and E airspace, non-towered airports, VFR waypoints, and lower-altitude navaids. Blue is used for higher-altitude equivalents."
+    },
+    {
+      q: "On a sectional chart, which category of features is generally shown in blue?",
+      opts: ["Non-towered airports and Class G airspace","Higher-altitude features such as Class B/D airspace, towered airports, and higher-altitude navaids","Water bodies and terrain shading","All restricted or prohibited areas"],
+      ans: 1,
+      exp: "Blue represents higher-altitude features: Class B and D airspace, towered airports, and higher-altitude navaids. Keeping the blue/magenta split (high vs. low) straight is critical for chart reading."
+    },
+    {
+      q: "The magenta shading that fades outward from an airport on a sectional chart indicates what?",
+      opts: ["Class B airspace below 10,000 ft MSL","The Class C outer ring beginning at 1,200 ft AGL","A Class E transition area starting at 700 ft AGL","A noise-abatement zone around the airport"],
+      ans: 2,
+      exp: "The fading magenta vignette marks where Class E begins at 700 ft AGL — a transition area that protects instrument approach procedures. The shading fades outward from the airport."
+    },
+    {
+      q: "On a sectional chart, an airport symbol printed in blue indicates what type of airport?",
+      opts: ["Non-towered","Towered — has an operating control tower","Military only","Seaplane base"],
+      ans: 1,
+      exp: "Blue airport symbols indicate towered airports. Non-towered airports are printed in magenta. This color difference instantly tells you what airspace and radio requirements to expect."
+    },
+    {
+      q: "On a sectional chart, an airport symbol printed in magenta indicates what type of airport?",
+      opts: ["Towered","Military","Non-towered","Seaplane base"],
+      ans: 2,
+      exp: "Magenta airport symbols represent non-towered airports. Blue = tower present; magenta = no tower. This directly signals what kind of airspace and communication rules apply."
+    },
+    {
+      q: "Terrain elevation shading on a sectional chart transitions through which color sequence from lowest to highest elevations?",
+      opts: ["Green → yellow/tan → brown/red","Blue → green → brown","White → tan → dark brown","Gray → green → red"],
+      ans: 0,
+      exp: "Sectional charts use hypsometric tinting: green for low elevations, transitioning through yellow/tan to brown and red for higher terrain. This gives pilots an immediate visual sense of terrain relief."
+    },
+    {
+      q: "VFR Waypoints on a sectional chart appear as:",
+      opts: ["Blue triangles with 4-letter identifiers","Magenta flag symbols with 5-character identifiers beginning with VP","Green circles","Cyan diamonds with GPS coordinates"],
+      ans: 1,
+      exp: "VFR Waypoints are shown as magenta open-flag symbols with 5-character identifiers starting with 'VP'. They are magenta because they support lower-altitude VFR navigation."
+    },
+    {
+      q: "A Class E surface area around a non-towered airport is shown on a sectional chart as which type of line?",
+      opts: ["Dashed blue","Solid blue","Solid magenta","Dashed magenta"],
+      ans: 2,
+      exp: "A solid magenta line marks a Class E surface area. This is controlled airspace, and Part 107 remote pilots must obtain LAANC or FAA DroneZone authorization before flying within it."
+    },
+  ],
+  5: [
+    {
+      q: "A sectional chart shows a blue airport symbol with the label 'CT-118.3' next to it. What does 'CT' indicate, and what does this mean for a drone pilot?",
+      opts: ["Controlled Traffic — the overlying airspace is Class A","Control Tower — this is a towered airport and Class D airspace likely surrounds it","Center Transponder — a transponder is mandatory here","Ceiling Top — the airspace ceiling is at 118,300 ft"],
+      ans: 1,
+      exp: "'CT' stands for Control Tower; the number is the tower frequency. The blue symbol confirms it is a towered airport. As a drone pilot, look for the dashed blue Class D boundary around it — airspace authorization or radio contact is required."
+    },
+    {
+      q: "Inside a dashed blue circle on a sectional chart, you see the notation [28] along the boundary line. What does this represent?",
+      opts: ["The runway length is 2,800 ft","The Class D ceiling is 2,800 ft MSL","The airport elevation is 2,800 ft MSL","The traffic pattern altitude is 2,800 ft AGL"],
+      ans: 1,
+      exp: "Square-bracket numbers on a Class D boundary represent the ceiling in hundreds of feet MSL. [28] = 2,800 ft MSL. This bracket notation is a required exam fact."
+    },
+    {
+      q: "Which statement correctly describes the visual difference between Class C and Class D airspace on a sectional chart?",
+      opts: ["Class C uses dashed magenta; Class D uses solid magenta","Class C uses solid magenta; Class D uses dashed blue","Both classes use dashed blue lines but in different sizes","Class C uses solid blue; Class D uses solid magenta"],
+      ans: 1,
+      exp: "Class C = solid magenta rings. Class D = dashed blue circles. They differ in both color and line style. You must know this distinction cold for the Part 107 exam."
+    },
+    {
+      q: "You see the label 'R-2508B' inside a boundary on a sectional chart. What type of airspace is this, and what must a drone pilot do?",
+      opts: ["Restricted airspace — flight requires permission from the controlling agency","Warning area — flight is cautioned but permitted without authorization","Military Operations Area — no clearance is required for VFR flight","Alert Area — flight is permitted but extreme caution is advised"],
+      ans: 0,
+      exp: "The 'R' prefix identifies Restricted airspace. Entry requires permission from the designated controlling agency. Under Part 107, operating in restricted airspace requires specific authorization."
+    },
+    {
+      q: "Near a non-towered airport you see a magenta vignette (fading shading) on the sectional chart. At what altitude does Class E airspace begin in that area?",
+      opts: ["Surface (0 ft AGL)","700 ft AGL","1,200 ft AGL","14,500 ft MSL"],
+      ans: 1,
+      exp: "The magenta vignette marks a 700 ft AGL Class E floor — not the default 1,200 ft. Operations below 700 ft AGL in that area remain in Class G and require no airspace authorization."
+    },
+    {
+      q: "A solid magenta circle surrounds a non-towered airport, indicating a Class E surface area. A remote pilot wants to fly at 300 ft AGL inside that boundary. What is required?",
+      opts: ["No authorization — Class E is uncontrolled airspace","LAANC or FAA DroneZone authorization before the flight","The pilot only needs to stay below 400 ft AGL, so no authorization is needed","Notification to the airport manager at least 1 hour before the flight"],
+      ans: 1,
+      exp: "Surface-level Class E is controlled airspace. Despite the magenta color, it requires prior airspace authorization under Part 107 — the same as Class B, C, or D."
+    },
+    {
+      q: "Near an airport on a sectional chart you see the notation 'ASOS 135.425'. Why is this information relevant to a Part 107 remote pilot?",
+      opts: ["It provides ATC instructions for entering the airspace","It gives automated weather observations including wind, visibility, and sky condition","It lists NOTAMs specific to drone operations","It is the GPS WAAS correction frequency for the area"],
+      ans: 1,
+      exp: "ASOS (Automated Surface Observing System) delivers real-time automated weather data — wind speed and direction, temperature, visibility, and sky condition. Part 107 pilots must assess current weather conditions before and during every flight."
+    },
+    {
+      q: "A Class B airspace ring on a sectional chart is labeled '100/30'. What do these numbers represent?",
+      opts: ["Runway heading 100° with a 30-knot maximum wind","Ceiling of 10,000 ft MSL and a floor of 3,000 ft MSL","VOR frequency 100.3 MHz","Magnetic variation 10.0° east measured at 3,000 ft MSL"],
+      ans: 1,
+      exp: "Class B ring labels follow a ceiling/floor format in hundreds of feet MSL. '100/30' means a 10,000 ft MSL ceiling and a 3,000 ft MSL floor. Where you see 'SFC' instead of a floor number, that ring extends to the surface."
+    },
+  ],
+};
+
+// ── STATE ─────────────────────────────────────
+let state = {
+  screen: 'start',
+  round: 0,
+  deck: [],
+  missedIds: new Set(),
+  clearedIds: new Set(),
+  qIndex: 0,
+  answered: false,
+  selected: null,
+  score: 0,
+  totalCorrect: 0,
+  streak: 0,
+  bestStreak: 0,
+  roundStats: [],
+};
+
+// ── HELPERS ───────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Re-shuffle options for a question; track correct index
+function prepQuestion(item) {
+  const indices = [0,1,2,3];
+  const shuffled = shuffle(indices);
+  return {
+    ...item,
+    opts: shuffled.map(i => item.opts[i]),
+    ans: shuffled.indexOf(item.ans),
+  };
+}
+
+function buildDeck(roundIndex) {
+  return QUESTION_BANK[roundIndex + 1].map((item, idx) => ({
+    ...prepQuestion(item),
+    origIdx: idx,
+    isRetry: false,
+  }));
+}
+
+function totalOriginal(roundIndex) { return QUESTION_BANK[roundIndex + 1].length; }
+
+function scorePoints(diff, streak) {
+  return diff * 10 + (streak >= 3 ? Math.min(streak, 5) * 2 : 0);
+}
+
+// ── RENDER ────────────────────────────────────
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  if      (state.screen === 'start')         renderStart(main);
+  else if (state.screen === 'intro')         renderIntro(main);
+  else if (state.screen === 'quiz')          renderQuiz(main);
+  else if (state.screen === 'roundComplete') renderRoundComplete(main);
+  else if (state.screen === 'final')         renderFinal(main);
+}
+
+function renderStart(main) {
+  main.innerHTML = `
+    <div class="start-screen">
+      <div class="start-icon">🗺️</div>
+      <div class="start-title">Sectional Chart Mastery</div>
+      <p class="start-desc">5 progressive rounds covering every Part 107 sectional chart topic — airspace altitudes, rules, line types, colors, and expert edge cases.</p>
+      <div class="start-rule">⚠ MASTERY MODE — answer every question correctly to advance. Missed questions loop back until cleared.</div>
+      <div class="round-list">
+        ${ROUNDS.map(r => `
+          <div class="round-item">
+            <span class="round-num">R${r.id}</span>
+            <span class="round-name">${r.title}</span>
+            <span class="round-diff ${r.diffClass}">${r.diffLabel}</span>
+          </div>
+        `).join('')}
+      </div>
+      <button class="start-btn" onclick="startQuiz()">START TRAINING →</button>
+    </div>
+  `;
+}
+
+function renderIntro(main) {
+  const r = ROUNDS[state.round];
+  main.innerHTML = `
+    <div class="round-intro show">
+      <div class="ri-num">ROUND ${r.id} OF ${ROUNDS.length}</div>
+      <div class="ri-title">${r.title}</div>
+      <div class="ri-focus">${r.focus}</div>
+      <p class="ri-desc">${r.desc}</p>
+      <div class="ri-rule">✦ Clear all 8 questions correctly to advance — any miss loops back into the deck</div>
+      <button class="ri-btn" onclick="startRound()">BEGIN ROUND ${r.id} →</button>
+    </div>
+  `;
+}
+
+function renderQuiz(main) {
+  const r    = ROUNDS[state.round];
+  const q    = state.deck[state.qIndex];
+  const total = totalOriginal(state.round);
+
+  // Mastery dots
+  const dotsHTML = Array.from({length: total}, (_, i) => {
+    let cls = 'dot';
+    if      (state.clearedIds.has(i))                          cls += ' cleared';
+    else if (state.missedIds.has(i))                           cls += ' pending';
+    else if (q.origIdx === i && !state.answered)               cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+
+  const retryBanner = q.isRetry
+    ? `<div class="retry-banner">↩ Retry — this question was missed earlier</div>`
+    : '';
+
+  const optsHTML = q.opts.map((opt, i) => {
+    let cls = '', indicator = '';
+    if (state.answered) {
+      if (i === q.ans)                              { cls = 'correct'; indicator = '<span class="opt-indicator">✓</span>'; }
+      else if (i === state.selected && i !== q.ans) { cls = 'wrong';   indicator = '<span class="opt-indicator">✗</span>'; }
+    }
+    return `<button class="opt-btn ${cls}" ${state.answered ? 'disabled' : ''} onclick="selectAnswer(${i})">
+      <span class="opt-key">${['A','B','C','D'][i]}</span><span>${opt}</span>${indicator}
+    </button>`;
+  }).join('');
+
+  const feedbackHTML = state.answered
+    ? `<div class="feedback show"><strong>${state.selected === q.ans ? '✓ Correct!' : '✗ Incorrect.'}</strong> ${q.exp}</div>`
+    : `<div class="feedback"></div>`;
+
+  const isLast   = state.qIndex + 1 >= state.deck.length;
+  const nextLabel = isLast ? 'FINISH ROUND →' : 'NEXT QUESTION →';
+
+  main.innerHTML = `
+    <div class="mastery-wrap">
+      <div class="mastery-meta">
+        <span class="round-badge">R${r.id} · ${r.diffLabel}</span>
+        <span>${state.clearedIds.size}/${total} CLEARED</span>
+      </div>
+      <div class="mastery-dots">${dotsHTML}</div>
+    </div>
+    <div class="score-strip">
+      <div class="score-tile score"><div class="val">${state.score}</div><div class="lbl">Score</div></div>
+      <div class="score-tile correct"><div class="val">${state.totalCorrect}</div><div class="lbl">1st Try ✓</div></div>
+      <div class="score-tile remain"><div class="val">${state.deck.length - state.qIndex}</div><div class="lbl">Left</div></div>
+      <div class="score-tile wrong"><div class="val">${state.streak}🔥</div><div class="lbl">Streak</div></div>
+    </div>
+    ${retryBanner}
+    <div class="q-card" id="qcard">
+      <div class="q-category">${r.category}</div>
+      <div class="q-diff ${r.diffClass}">${r.diffLabel}</div>
+      <div class="q-text">${q.q}</div>
+    </div>
+    <div class="options">${optsHTML}</div>
+    ${feedbackHTML}
+    <button class="next-btn ${state.answered ? 'show' : ''}" onclick="nextQuestion()">${nextLabel}</button>
+    <div class="kbd-hint"><kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd> to answer · <kbd>Space</kbd> / <kbd>Enter</kbd> to advance</div>
+  `;
+}
+
+function renderRoundComplete(main) {
+  const r     = ROUNDS[state.round];
+  const rs    = state.roundStats[state.round];
+  const total = totalOriginal(state.round);
+  const firstPct = Math.round((rs.firstCorrect / total) * 100);
+  const isLast   = state.round === ROUNDS.length - 1;
+  const retries  = rs.deckLength - total;
+
+  let msg;
+  if (retries === 0)       msg = 'Perfect — you cleared every question on the first attempt.';
+  else if (firstPct >= 75) msg = 'Strong round. A handful of questions needed a second try.';
+  else if (firstPct >= 50) msg = 'More than half right on the first try. Keep drilling the weak spots.';
+  else                     msg = 'Took several retries, but you got there. Study those explanations before moving on.';
+
+  main.innerHTML = `
+    <div class="round-complete show">
+      <div class="rc-icon">✅</div>
+      <div class="rc-score">CLEARED</div>
+      <div class="rc-label">Round ${r.id} · All ${total} Questions Answered Correctly</div>
+      <div class="rc-title">${r.title}</div>
+      <p class="rc-sub">${msg}</p>
+      <div class="rc-stats">
+        <div class="rc-stat g"><div class="v">${rs.firstCorrect}/${total}</div><div class="l">1st Try ✓</div></div>
+        <div class="rc-stat r"><div class="v">${retries}</div><div class="l">Retries</div></div>
+      </div>
+      <button class="rc-btn" onclick="${isLast ? 'showFinal()' : 'nextRound()'}">
+        ${isLast ? 'SEE FINAL RESULTS →' : 'PROCEED TO ROUND ' + (state.round + 2) + ' →'}
+      </button>
+    </div>
+  `;
+}
+
+function renderFinal(main) {
+  const totalQ   = Object.values(QUESTION_BANK).reduce((s,a) => s + a.length, 0);
+  const firstPct = Math.round((state.totalCorrect / totalQ) * 100);
+  let rank, rankIcon;
+  if (firstPct >= 90)      { rank = 'CERTIFIED SHARP';  rankIcon = '🏆'; }
+  else if (firstPct >= 75) { rank = 'CHART PROFICIENT'; rankIcon = '🎯'; }
+  else if (firstPct >= 60) { rank = 'NEEDS MORE REPS';  rankIcon = '📚'; }
+  else                     { rank = 'HIT THE BOOKS';    rankIcon = '✏️'; }
+
+  const breakdownHTML = state.roundStats.map((rs, i) => {
+    const total   = totalOriginal(i);
+    const pct     = Math.round((rs.firstCorrect / total) * 100);
+    const retries = rs.deckLength - total;
+    return `<div class="fb-tile">
+      <div class="v">${pct}%</div>
+      <div class="l">R${i+1}</div>
+      <div class="a">${retries === 0 ? '✓ clean' : retries + 'x retry'}</div>
+    </div>`;
+  }).join('');
+
+  main.innerHTML = `
+    <div class="final-screen show">
+      <div class="final-rank">${rankIcon}</div>
+      <div class="final-score">${firstPct}%</div>
+      <div class="final-label">${state.totalCorrect}/${totalQ} on 1st try · Best Streak: ${state.bestStreak}🔥</div>
+      <div class="final-title">${rank}</div>
+      <div class="final-breakdown">${breakdownHTML}</div>
+      <button class="restart-btn" onclick="restartQuiz()">TRAIN AGAIN →</button>
+    </div>
+  `;
+}
+
+// ── FLOW ──────────────────────────────────────
+function startQuiz()  { state.screen = 'intro'; state.round = 0; render(); }
+
+function startRound() {
+  state.deck       = buildDeck(state.round);
+  state.clearedIds = new Set();
+  state.missedIds  = new Set();
+  state.qIndex     = 0;
+  state.answered   = false;
+  state.selected   = null;
+  state.screen     = 'quiz';
+  render();
+}
+
+function selectAnswer(idx) {
+  if (state.answered) return;
+  state.answered = true;
+  state.selected = idx;
+
+  const q       = state.deck[state.qIndex];
+  const r       = ROUNDS[state.round];
+  const correct = idx === q.ans;
+
+  if (correct) {
+    if (!q.isRetry) state.totalCorrect++;
+    state.clearedIds.add(q.origIdx);
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    state.score += scorePoints(r.diff, state.streak);
+  } else {
+    state.missedIds.add(q.origIdx);
+    state.streak = 0;
+  }
+
+  const card = document.getElementById('qcard');
+  if (card) card.classList.add(correct ? 'flash-correct' : 'flash-wrong');
+  render();
+}
+
+function nextQuestion() {
+  const q       = state.deck[state.qIndex];
+  const correct = state.selected === q.ans;
+
+  // Wrong: re-shuffle the original question and append to deck
+  if (!correct) {
+    const original = QUESTION_BANK[state.round + 1][q.origIdx];
+    state.deck.push({
+      ...prepQuestion({ ...original }),
+      origIdx: q.origIdx,
+      isRetry: true,
+    });
+  }
+
+  state.qIndex++;
+  state.answered = false;
+  state.selected = null;
+
+  if (state.qIndex >= state.deck.length) {
+    // All items in deck cleared
+    const total      = totalOriginal(state.round);
+    // firstCorrect = how many were cleared on a non-retry pass
+    const roundFirstCorrect = state.totalCorrect
+      - state.roundStats.reduce((s, rs) => s + rs.firstCorrect, 0);
+    state.roundStats.push({
+      firstCorrect: roundFirstCorrect,
+      deckLength:   state.deck.length,
+    });
+    state.screen = 'roundComplete';
+  } else {
+    state.screen = 'quiz';
+  }
+  render();
+}
+
+function nextRound()  { state.round++; state.screen = 'intro'; render(); }
+function showFinal()  { state.screen = 'final'; render(); }
+
+function restartQuiz() {
+  state = {
+    screen: 'start', round: 0,
+    deck: [], missedIds: new Set(), clearedIds: new Set(),
+    qIndex: 0, answered: false, selected: null,
+    score: 0, totalCorrect: 0, streak: 0, bestStreak: 0,
+    roundStats: [],
+  };
+  render();
+}
+
+// ── KEYBOARD ──────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (state.screen !== 'quiz') return;
+  const key = e.key.toLowerCase();
+  if (!state.answered) {
+    if      (key === 'a' || key === '1') selectAnswer(0);
+    else if (key === 'b' || key === '2') selectAnswer(1);
+    else if (key === 'c' || key === '3') selectAnswer(2);
+    else if (key === 'd' || key === '4') selectAnswer(3);
+  } else {
+    if (key === ' ' || key === 'enter') { e.preventDefault(); nextQuestion(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html
